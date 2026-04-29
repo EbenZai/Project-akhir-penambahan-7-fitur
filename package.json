@@ -1,0 +1,36 @@
+{
+  "name": "project-akhir-penambahan-7-fitur",
+  "version": "1.0.0",
+  "description": "Aplikasi CRUD produk sederhana menggunakan Spring Boot, Spring Data JPA, Thymeleaf, dan PostgreSQL.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build-css": "npx @tailwindcss/cli -i ./src/main/resources/static/css/input.css -o ./src/main/resources/static/css/output.css --watch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EbenZai/Project-akhir-penambahan-7-fitur.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "autoprefixer": "^10.5.0",
+    "postcss": "^8.5.12",
+    "tailwindcss": "^4.2.4"
+  },
+  "dependencies": {
+    "baseline-browser-mapping": "^2.10.24",
+    "browserslist": "^4.28.2",
+    "caniuse-lite": "^1.0.30001791",
+    "electron-to-chromium": "^1.5.344",
+    "escalade": "^3.2.0",
+    "fraction.js": "^5.3.4",
+    "nanoid": "^3.3.11",
+    "node-releases": "^2.0.38",
+    "picocolors": "^1.1.1",
+    "postcss-value-parser": "^4.2.0",
+    "source-map-js": "^1.2.1",
+    "update-browserslist-db": "^1.2.3"
+  }
+}
