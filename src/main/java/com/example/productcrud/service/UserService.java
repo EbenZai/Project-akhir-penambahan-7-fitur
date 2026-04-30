@@ -1,4 +1,3 @@
-// src/main/java/com/example/productcrud/service/UserService.java
 package com.example.productcrud.service;
 
 import com.example.productcrud.model.User;
@@ -17,10 +16,6 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    /**
-     * Ganti password user.
-     * Return false jika oldPassword tidak cocok.
-     */
     public boolean changePassword(User user, String oldPassword, String newPassword) {
         if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
             return false;

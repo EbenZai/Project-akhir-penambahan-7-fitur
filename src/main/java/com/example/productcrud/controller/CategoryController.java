@@ -41,46 +41,11 @@ public class CategoryController {
         return "category/form";
     }
 
-    @PostMapping("/save")
-    public String saveCategory(@ModelAttribute Category category,
-                               @AuthenticationPrincipal UserDetails userDetails,
-                               RedirectAttributes redirectAttributes) {
-        User currentUser = getCurrentUser(userDetails);
-
-        String trimmedName = category.getName() != null ? category.getName().trim() : "";
-        if (trimmedName.isEmpty()) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Nama kategori tidak boleh kosong!");
-            return category.getId() == null ? "redirect:/categories/new"
-                    : "redirect:/categories/" + category.getId() + "/edit";
-        }
-
-        // Cek duplikat nama: untuk CREATE dan EDIT (kecuali nama kategori itu sendiri)
-        categoryService.findAllByUser(currentUser).stream()
-                .filter(c -> c.getName().equalsIgnoreCase(trimmedName)
-                        && !c.getId().equals(category.getId()))
-                .findFirst()
-                .ifPresent(c -> {
-                    throw new IllegalArgumentException("duplikat");
-                });
-
-        try {
-            category.setName(trimmedName);
-            category.setUser(currentUser);
-            categoryService.save(category);
-        } catch (IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Nama kategori sudah digunakan!");
-            return category.getId() == null ? "redirect:/categories/new"
-                    : "redirect:/categories/" + category.getId() + "/edit";
-        }
-
-        redirectAttributes.addFlashAttribute("successMessage", "Kategori berhasil disimpan!");
-        return "redirect:/categories";
-    }
-
     @GetMapping("/{id}/edit")
     public String showEditForm(@PathVariable Long id,
                                @AuthenticationPrincipal UserDetails userDetails,
-                               Model model, RedirectAttributes redirectAttributes) {
+                               Model model,
+                               RedirectAttributes redirectAttributes) {
         User currentUser = getCurrentUser(userDetails);
         return categoryService.findByIdAndUser(id, currentUser)
                 .map(cat -> {
@@ -91,6 +56,35 @@ public class CategoryController {
                     redirectAttributes.addFlashAttribute("errorMessage", "Kategori tidak ditemukan.");
                     return "redirect:/categories";
                 });
+    }
+
+    @PostMapping("/save")
+    public String saveCategory(@ModelAttribute Category category,
+                               @AuthenticationPrincipal UserDetails userDetails,
+                               RedirectAttributes redirectAttributes) {
+        User currentUser = getCurrentUser(userDetails);
+        String trimmedName = category.getName() != null ? category.getName().trim() : "";
+
+        if (trimmedName.isEmpty()) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Nama kategori tidak boleh kosong!");
+            return "redirect:/categories/new";
+        }
+
+        boolean isDuplicate = categoryService.findAllByUser(currentUser).stream()
+                .anyMatch(c -> c.getName().equalsIgnoreCase(trimmedName)
+                        && (category.getId() == null || !c.getId().equals(category.getId())));
+
+        if (isDuplicate) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Nama kategori sudah digunakan!");
+            return category.getId() == null ? "redirect:/categories/new"
+                    : "redirect:/categories/" + category.getId() + "/edit";
+        }
+
+        category.setName(trimmedName);
+        category.setUser(currentUser);
+        categoryService.save(category);
+        redirectAttributes.addFlashAttribute("successMessage", "Kategori berhasil disimpan!");
+        return "redirect:/categories";
     }
 
     @PostMapping("/{id}/delete")

@@ -6,9 +6,7 @@ import com.example.productcrud.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -34,36 +32,31 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public String processRegister(@ModelAttribute RegisterRequest registerRequest,
+    public String processRegister(@ModelAttribute RegisterRequest req,
                                   RedirectAttributes redirectAttributes) {
-        // Validasi: username tidak boleh kosong
-        if (registerRequest.getUsername() == null || registerRequest.getUsername().trim().isEmpty()) {
+        if (req.getUsername() == null || req.getUsername().trim().isEmpty()) {
             redirectAttributes.addFlashAttribute("error", "Username tidak boleh kosong!");
             return "redirect:/register";
         }
-
-        // Validasi: password tidak boleh kosong
-        if (registerRequest.getPassword() == null || registerRequest.getPassword().trim().isEmpty()) {
+        if (req.getPassword() == null || req.getPassword().trim().isEmpty()) {
             redirectAttributes.addFlashAttribute("error", "Password tidak boleh kosong!");
             return "redirect:/register";
         }
-
-        // Validasi: password harus cocok
-        if (!registerRequest.getPassword().equals(registerRequest.getConfirmPassword())) {
-            redirectAttributes.addFlashAttribute("error", "Password dan konfirmasi password tidak cocok!");
+        if (!req.getPassword().equals(req.getConfirmPassword())) {
+            redirectAttributes.addFlashAttribute("error", "Password tidak cocok!");
             return "redirect:/register";
         }
-
-        // Validasi: username belum terdaftar
-        if (userRepository.findByUsername(registerRequest.getUsername()).isPresent()) {
+        if (userRepository.findByUsername(req.getUsername()).isPresent()) {
             redirectAttributes.addFlashAttribute("error", "Username sudah digunakan!");
             return "redirect:/register";
         }
 
-        // Simpan user baru dengan password ter-encode
         User user = new User();
-        user.setUsername(registerRequest.getUsername().trim());
-        user.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
+        user.setUsername(req.getUsername().trim());
+        user.setPassword(passwordEncoder.encode(req.getPassword()));
+        if (req.getFullName() != null && !req.getFullName().trim().isEmpty()) {
+            user.setFullName(req.getFullName().trim());
+        }
         userRepository.save(user);
 
         redirectAttributes.addFlashAttribute("success", "Registrasi berhasil! Silakan login.");

@@ -1,57 +1,96 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<!-- Header Fragment -->
 <head th:fragment="header">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Product CRUD</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link th:href="@{/css/style.css}" rel="stylesheet">
-    <link th:href="@{/css/output.css}" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
-<!-- Navbar Fragment -->
-<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-dark bg-dark mb-4"
+<nav th:fragment="navbar" class="bg-indigo-700 text-white shadow-md"
      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-    <div class="container">
-        <a class="navbar-brand text-red-500 font-bold" th:href="@{/}">Product CRUD</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav me-auto">
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/}">Home</a>
-                </li>
-
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/dashboard}">Dashboard</a>
-                </li>
-
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/products}">Products</a>
-                </li>
-            </ul>
-            <div class="d-flex align-items-center" sec:authorize="isAuthenticated()">
-                <span class="text-light me-3">
-                    Halo, <strong th:text="${#authentication.name}">User</strong>
-                </span>
-                <form th:action="@{/logout}" method="post" class="d-inline">
-                    <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
-                </form>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16">
+            <a th:href="@{/dashboard}" class="text-xl font-bold hover:text-indigo-200 transition">
+                🛒 Product CRUD
+            </a>
+            <button id="navToggle" class="sm:hidden p-2 rounded hover:bg-indigo-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+            <div class="hidden sm:flex items-center gap-6">
+                <a th:href="@{/dashboard}" class="text-sm font-medium hover:text-indigo-200 transition">Dashboard</a>
+                <a th:href="@{/products}" class="text-sm font-medium hover:text-indigo-200 transition">Produk</a>
+                <a th:href="@{/categories}" class="text-sm font-medium hover:text-indigo-200 transition">Kategori</a>
+                <div class="relative" sec:authorize="isAuthenticated()">
+                    <button id="userMenuBtn"
+                            class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg text-sm font-medium transition">
+                        <span class="w-7 h-7 rounded-full bg-indigo-300 text-indigo-900 flex items-center justify-center font-bold text-xs"
+                              th:text="${#strings.toUpperCase(#strings.substring(#authentication.name,0,1))}">U</span>
+                        <span th:text="${#authentication.name}">User</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <div id="userMenu"
+                         class="hidden absolute right-0 mt-2 w-48 bg-white text-gray-700 rounded-xl shadow-lg z-50 overflow-hidden">
+                        <a th:href="@{/profile}"
+                           class="flex items-center gap-2 px-4 py-3 hover:bg-gray-50 text-sm transition">
+                            👤 Lihat Profil
+                        </a>
+                        <a th:href="@{/profile/edit}"
+                           class="flex items-center gap-2 px-4 py-3 hover:bg-gray-50 text-sm transition">
+                            ✏️ Edit Profil
+                        </a>
+                        <a th:href="@{/profile/change-password}"
+                           class="flex items-center gap-2 px-4 py-3 hover:bg-gray-50 text-sm transition">
+                            🔑 Ganti Password
+                        </a>
+                        <div class="border-t border-gray-100"></div>
+                        <form th:action="@{/logout}" method="post">
+                            <button type="submit"
+                                    class="flex items-center gap-2 w-full px-4 py-3 hover:bg-red-50 text-red-600 text-sm transition">
+                                🚪 Logout
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
+        <div id="mobileMenu" class="hidden sm:hidden pb-4 space-y-1">
+            <a th:href="@{/dashboard}" class="block px-3 py-2 rounded hover:bg-indigo-600 text-sm">Dashboard</a>
+            <a th:href="@{/products}" class="block px-3 py-2 rounded hover:bg-indigo-600 text-sm">Produk</a>
+            <a th:href="@{/categories}" class="block px-3 py-2 rounded hover:bg-indigo-600 text-sm">Kategori</a>
+            <a th:href="@{/profile}" class="block px-3 py-2 rounded hover:bg-indigo-600 text-sm">Profil</a>
+            <a th:href="@{/profile/edit}" class="block px-3 py-2 rounded hover:bg-indigo-600 text-sm">Edit Profil</a>
+            <a th:href="@{/profile/change-password}" class="block px-3 py-2 rounded hover:bg-indigo-600 text-sm">Ganti Password</a>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="w-full text-left px-3 py-2 rounded hover:bg-red-600 text-sm">Logout</button>
+            </form>
+        </div>
     </div>
+    <script>
+        document.getElementById('navToggle')?.addEventListener('click', () => {
+            document.getElementById('mobileMenu').classList.toggle('hidden');
+        });
+        document.getElementById('userMenuBtn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('userMenu').classList.toggle('hidden');
+        });
+        document.addEventListener('click', () => {
+            document.getElementById('userMenu')?.classList.add('hidden');
+        });
+    </script>
 </nav>
 
-<!-- Footer Fragment -->
-<footer th:fragment="footer">
-    <div class="container">
-        <hr>
-        <p class="text-center text-muted py-3">Product CRUD - Praktikum JPA Fundamentals - 2026</p>
+<footer th:fragment="footer" class="mt-12 border-t border-gray-200 bg-white">
+    <div class="max-w-7xl mx-auto px-4 py-6 text-center text-sm text-gray-400">
+        Product CRUD &mdash; Praktikum JPA Fundamentals &mdash; 2026
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </footer>
 
 </html>
