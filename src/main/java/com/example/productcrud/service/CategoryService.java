@@ -30,6 +30,11 @@ public class CategoryService {
     }
 
     public void deleteByIdAndUser(Long id, User user) {
-        categoryRepository.deleteByIdAndUser(id, user);
+        categoryRepository.findByIdAndUser(id, user)
+                .ifPresent(categoryRepository::delete);
+    }
+
+    public boolean existsByNameAndUser(String name, User user) {
+        return categoryRepository.existsByNameAndUser(name, user);
     }
 }

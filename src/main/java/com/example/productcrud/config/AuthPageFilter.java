@@ -23,15 +23,13 @@ public class AuthPageFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         if (AUTH_PAGES.contains(request.getRequestURI())) {
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            if (authentication != null
-                    && authentication.isAuthenticated()
-                    && !(authentication instanceof AnonymousAuthenticationToken)) {
-                response.sendRedirect("/products");
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated()
+                    && !(auth instanceof AnonymousAuthenticationToken)) {
+                response.sendRedirect("/dashboard");
                 return;
             }
         }
-
         filterChain.doFilter(request, response);
     }
 }

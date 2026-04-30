@@ -1,5 +1,6 @@
 package com.example.productcrud.controller;
 
+import com.example.productcrud.model.Category;
 import com.example.productcrud.model.Product;
 import com.example.productcrud.model.User;
 import com.example.productcrud.repository.CategoryRepository;
@@ -14,9 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 
 @Controller
 public class ProductController {
@@ -46,59 +45,55 @@ public class ProductController {
     @GetMapping("/dashboard")
     public String dashboard(@AuthenticationPrincipal UserDetails userDetails, Model model) {
         User currentUser = getCurrentUser(userDetails);
+        List<Product> allProducts = productService.findAllByOwner(currentUser);
+        List<Category> categories = categoryRepository.findByUser(currentUser);
 
-        List<Product> products = productService.findAllByOwner(currentUser);
+        long totalProducts = allProducts.size();
+        long totalActive = productService.countActive(currentUser);
+        long totalInactive = productService.countInactive(currentUser);
+        Long totalInventoryValue = productService.sumInventoryValue(currentUser);
+        List<Product> lowStockProducts = productService.findLowStock(currentUser);
 
-        long totalProducts = products.size();
-
-        long activeProducts = products.stream()
-                .filter(Product::isActive)
-                .count();
-
-        long inactiveProducts = products.stream()
-                .filter(product -> !product.isActive())
-                .count();
-
-        int totalStock = products.stream()
-                .mapToInt(Product::getStock)
-                .sum();
-
-        long totalCategories = products.stream()
-                .map(Product::getCategory)
-                .filter(Objects::nonNull)
-                .distinct()
-                .count();
-
-        List<Product> latestProducts = products.stream()
-                .sorted(Comparator.comparing(
-                        Product::getCreatedAt,
-                        Comparator.nullsLast(Comparator.reverseOrder())
-                ))
-                .limit(5)
-                .toList();
+        java.util.Map<String, Long> productCountPerCategory = new java.util.LinkedHashMap<>();
+        for (Category cat : categories) {
+            long count = allProducts.stream()
+                    .filter(p -> p.getCategory() != null && p.getCategory().getId().equals(cat.getId()))
+                    .count();
+            productCountPerCategory.put(cat.getName(), count);
+        }
 
         model.addAttribute("totalProducts", totalProducts);
-        model.addAttribute("activeProducts", activeProducts);
-        model.addAttribute("inactiveProducts", inactiveProducts);
-        model.addAttribute("totalStock", totalStock);
-        model.addAttribute("totalCategories", totalCategories);
-        model.addAttribute("latestProducts", latestProducts);
+        model.addAttribute("totalActive", totalActive);
+        model.addAttribute("totalInactive", totalInactive);
+        model.addAttribute("totalInventoryValue", totalInventoryValue);
+        model.addAttribute("lowStockProducts", lowStockProducts);
+        model.addAttribute("productCountPerCategory", productCountPerCategory);
+        model.addAttribute("categories", categories);
 
         return "dashboard";
     }
 
     @GetMapping("/products")
     public String listProducts(@AuthenticationPrincipal UserDetails userDetails,
+                               @RequestParam(defaultValue = "") String keyword,
+                               @RequestParam(required = false) Long categoryId,
                                @RequestParam(defaultValue = "0") int page,
                                Model model) {
         User currentUser = getCurrentUser(userDetails);
+        List<Category> categories = categoryRepository.findByUser(currentUser);
 
-        int pageSize = 10;
+        Category selectedCategory = null;
+        if (categoryId != null) {
+            selectedCategory = categoryRepository.findByIdAndUser(categoryId, currentUser).orElse(null);
+        }
 
-        Page<Product> productPage = productService.findByOwnerPaginated(currentUser, page, pageSize);
+        Page<Product> productPage = productService.findByOwnerWithFilter(
+                currentUser, keyword, selectedCategory, page, 10);
 
-        model.addAttribute("productPage", productPage);
         model.addAttribute("products", productPage.getContent());
+        model.addAttribute("categories", categories);
+        model.addAttribute("keyword", keyword);
+        model.addAttribute("categoryId", categoryId);
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", productPage.getTotalPages());
         model.addAttribute("totalItems", productPage.getTotalElements());
@@ -112,48 +107,51 @@ public class ProductController {
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
         User currentUser = getCurrentUser(userDetails);
-
         return productService.findByIdAndOwner(id, currentUser)
                 .map(product -> {
                     model.addAttribute("product", product);
                     return "product/detail";
                 })
                 .orElseGet(() -> {
-                    redirectAttributes.addFlashAttribute("errorMessage",
-                            "Produk tidak ditemukan.");
+                    redirectAttributes.addFlashAttribute("errorMessage", "Produk tidak ditemukan.");
                     return "redirect:/products";
                 });
     }
 
     @GetMapping("/products/new")
-    public String showCreateForm(Model model) {
+    public String showCreateForm(@AuthenticationPrincipal UserDetails userDetails, Model model) {
+        User currentUser = getCurrentUser(userDetails);
         Product product = new Product();
         product.setCreatedAt(LocalDate.now());
-
         model.addAttribute("product", product);
-        model.addAttribute("categories", categoryRepository.findAll());
-
+        model.addAttribute("categories", categoryRepository.findByUser(currentUser));
         return "product/form";
     }
 
     @PostMapping("/products/save")
     public String saveProduct(@ModelAttribute Product product,
+                              @RequestParam(required = false) Long categoryId,
                               @AuthenticationPrincipal UserDetails userDetails,
                               RedirectAttributes redirectAttributes) {
         User currentUser = getCurrentUser(userDetails);
 
         if (product.getId() != null) {
             boolean isOwner = productService.findByIdAndOwner(product.getId(), currentUser).isPresent();
-
             if (!isOwner) {
                 redirectAttributes.addFlashAttribute("errorMessage", "Produk tidak ditemukan.");
                 return "redirect:/products";
             }
         }
 
+        if (categoryId != null) {
+            categoryRepository.findByIdAndUser(categoryId, currentUser)
+                    .ifPresent(product::setCategory);
+        } else {
+            product.setCategory(null);
+        }
+
         product.setOwner(currentUser);
         productService.save(product);
-
         redirectAttributes.addFlashAttribute("successMessage", "Produk berhasil disimpan!");
         return "redirect:/products";
     }
@@ -164,16 +162,14 @@ public class ProductController {
                                Model model,
                                RedirectAttributes redirectAttributes) {
         User currentUser = getCurrentUser(userDetails);
-
         return productService.findByIdAndOwner(id, currentUser)
                 .map(product -> {
                     model.addAttribute("product", product);
-                    model.addAttribute("categories", categoryRepository.findAll());
+                    model.addAttribute("categories", categoryRepository.findByUser(currentUser));
                     return "product/form";
                 })
                 .orElseGet(() -> {
-                    redirectAttributes.addFlashAttribute("errorMessage",
-                            "Produk tidak ditemukan.");
+                    redirectAttributes.addFlashAttribute("errorMessage", "Produk tidak ditemukan.");
                     return "redirect:/products";
                 });
     }
@@ -183,16 +179,13 @@ public class ProductController {
                                 @AuthenticationPrincipal UserDetails userDetails,
                                 RedirectAttributes redirectAttributes) {
         User currentUser = getCurrentUser(userDetails);
-
         boolean isOwner = productService.findByIdAndOwner(id, currentUser).isPresent();
-
         if (isOwner) {
             productService.deleteByIdAndOwner(id, currentUser);
             redirectAttributes.addFlashAttribute("successMessage", "Produk berhasil dihapus!");
         } else {
             redirectAttributes.addFlashAttribute("errorMessage", "Produk tidak ditemukan.");
         }
-
         return "redirect:/products";
     }
 }
